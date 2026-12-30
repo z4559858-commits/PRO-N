@@ -1,0 +1,86 @@
+name: Build Fortnite Cheat Pack
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Validate JS
+        run: |
+          python3 - <<'PY'
+          import sys
+          src = open('fn_cheat.js', 'r', encoding='utf-8').read()
+          if src.count('{') != src.count('}'):
+              sys.exit('[!] brace imbalance')
+          print('[+] fn_cheat.js OK')
+          PY
+
+      - name: Validate YAML
+        run: |
+          python3 - <<'PY'
+          import yaml, sys
+          try:
+              cfg = yaml.safe_load(open('config.yaml'))
+              assert 'package' in cfg and 'features' in cfg
+              print('[+] config.yaml OK')
+          except Exception as e:
+              sys.exit(f'[!] {e}')
+          PY
+
+      - name: Validate shell
+        run: |
+          chmod +x inject.sh
+          bash -n inject.sh
+          echo "[+] inject.sh OK"
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          zip -r dist/fortnite-cheat-pack.zip \
+            fn_cheat.js \
+            inject.sh \
+            config.yaml \
+            loader.py \
+            README.txt
+          ls -la dist/
+
+      - name: Hash
+        run: |
+          cd dist
+          sha256sum fortnite-cheat-pack.zip > fortnite-cheat-pack.zip.sha256
+          cat fortnite-cheat-pack.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fortnite-cheat-pack
+          path: |
+            dist/fortnite-cheat-pack.zip
+            dist/fortnite-cheat-pack.zip.sha256
+
+      - name: Attach to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/fortnite-cheat-pack.zip
+            dist/fortnite-cheat-pack.zip.sha256
