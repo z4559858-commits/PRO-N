@@ -1,0 +1,27 @@
+package: com.epicgames.fortnite
+script: fn_cheat.js
+engine: UE5
+native_lib: libUE4.so
+
+features:
+  fly:
+    enabled: true
+    height: 500
+  speed:
+    enabled: true
+    multiplier: 2.5
+  aimbot:
+    enabled: true
+    fov: 180
+    smooth: 0.35
+  wallhack:
+    enabled: true
+  shoot_through_walls:
+    enabled: true
+
+offsets:
+  gravity:       0x1A2B3C4
+  max_walk_speed: 0x2A3B4C5
+  line_trace:    0x3B4C5D6
+  line_of_sight: 0x4C5D6E7
+  control_rot:   0x5D6E7F8
